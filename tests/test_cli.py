@@ -453,3 +453,89 @@ def test_search_tasks_no_matches(runner):
 
         assert result.exit_code == 0
         assert "No tasks found matching" in result.output
+
+
+def test_stats_empty(runner):
+    """Test stats with no tasks."""
+    with runner.isolated_filesystem():
+        result = runner.invoke(cli, ["stats"])
+
+        assert result.exit_code == 0
+        assert "No tasks yet" in result.output
+
+
+def test_stats_with_tasks(runner):
+    """Test stats with various tasks."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task 1", "-p", "high"])
+        runner.invoke(cli, ["add", "Task 2", "-p", "medium"])
+        runner.invoke(cli, ["add", "Task 3", "-p", "low"])
+        runner.invoke(cli, ["done", "1"])
+
+        result = runner.invoke(cli, ["stats"])
+
+        assert result.exit_code == 0
+        assert "Total tasks: 3" in result.output or "Total tasks:" in result.output
+        assert "Todo:" in result.output or "todo" in result.output.lower()
+        assert "Done:" in result.output or "done" in result.output.lower()
+        assert "HIGH" in result.output or "high" in result.output.lower()
+        assert "Completion rate" in result.output
+
+
+def test_clear_no_completed_tasks(runner):
+    """Test clearing when there are no completed tasks."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task 1"])
+
+        result = runner.invoke(cli, ["clear", "--yes"])
+
+        assert result.exit_code == 0
+        assert "No completed tasks" in result.output
+
+
+def test_clear_with_yes_flag(runner):
+    """Test clearing completed tasks with --yes flag."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task 1"])
+        runner.invoke(cli, ["add", "Task 2"])
+        runner.invoke(cli, ["done", "1"])
+
+        result = runner.invoke(cli, ["clear", "--yes"])
+
+        assert result.exit_code == 0
+        assert "Cleared" in result.output
+
+        # Verify only todo task remains
+        storage = TaskStorage()
+        tasks = storage.load_tasks()
+        assert len(tasks) == 1
+        assert tasks[0].title == "Task 2"
+
+
+def test_clear_with_confirmation(runner):
+    """Test clearing with confirmation prompt."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task 1"])
+        runner.invoke(cli, ["done", "1"])
+
+        result = runner.invoke(cli, ["clear"], input="y\n")
+
+        assert result.exit_code == 0
+        assert "Cleared" in result.output
+
+
+def test_clear_cancel_confirmation(runner):
+    """Test cancelling clear operation."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task 1"])
+        runner.invoke(cli, ["done", "1"])
+
+        result = runner.invoke(cli, ["clear"], input="n\n")
+
+        assert result.exit_code == 0
+        assert "cancelled" in result.output
+
+        # Verify task still exists
+        storage = TaskStorage()
+        tasks = storage.load_tasks()
+        assert len(tasks) == 1

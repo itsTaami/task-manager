@@ -34,6 +34,7 @@ class TaskStorage:
 
         Raises:
             json.JSONDecodeError: If the file contains invalid JSON
+            ValueError: If the task data is malformed
         """
         if not self.filepath.exists():
             return []
@@ -45,11 +46,35 @@ class TaskStorage:
         try:
             with open(self.filepath, "r", encoding="utf-8") as f:
                 data = json.load(f)
-                tasks = [Task.from_dict(task_data) for task_data in data.get("tasks", [])]
+
+                # Validate structure
+                if not isinstance(data, dict):
+                    raise ValueError(f"Invalid data structure in {self.filepath}: expected dict, got {type(data).__name__}")
+
+                if "tasks" not in data:
+                    # If no tasks key, assume empty task list
+                    return []
+
+                if not isinstance(data["tasks"], list):
+                    raise ValueError(f"Invalid tasks structure in {self.filepath}: expected list, got {type(data['tasks']).__name__}")
+
+                # Load tasks with error handling for individual tasks
+                tasks = []
+                for i, task_data in enumerate(data["tasks"]):
+                    try:
+                        task = Task.from_dict(task_data)
+                        tasks.append(task)
+                    except (KeyError, TypeError) as e:
+                        # Log warning but continue loading other tasks
+                        import sys
+                        print(f"Warning: Skipping malformed task at index {i}: {e}", file=sys.stderr)
+                        continue
+
                 return tasks
+
         except json.JSONDecodeError as e:
             raise json.JSONDecodeError(
-                f"Invalid JSON in {self.filepath}: {e.msg}",
+                f"Invalid JSON in {self.filepath}: {e.msg}. Try deleting the file to start fresh.",
                 e.doc,
                 e.pos
             )

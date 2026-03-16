@@ -340,5 +340,106 @@ def search(keyword: str):
             click.secho(f"   {task.description}", fg="white", dim=True)
 
 
+@cli.command()
+def stats():
+    """
+    Show task statistics and summary.
+
+    \b
+    Displays:
+      - Total number of tasks
+      - Tasks by status (todo vs done)
+      - Tasks by priority
+      - Completion rate
+    """
+    storage = TaskStorage()
+    tasks = storage.load_tasks()
+
+    if not tasks:
+        click.secho("No tasks yet. Use 'task add' to create your first task!", fg="yellow")
+        return
+
+    # Calculate statistics
+    total = len(tasks)
+    todo_count = sum(1 for t in tasks if t.status == "todo")
+    done_count = sum(1 for t in tasks if t.status == "done")
+    high_count = sum(1 for t in tasks if t.priority == "high")
+    medium_count = sum(1 for t in tasks if t.priority == "medium")
+    low_count = sum(1 for t in tasks if t.priority == "low")
+    completion_rate = (done_count / total * 100) if total > 0 else 0
+
+    # Display statistics
+    click.secho("Task Statistics", fg="cyan", bold=True)
+    click.secho("=" * 40, fg="cyan")
+    click.echo()
+
+    # Total
+    click.secho("Total tasks: ", nl=False)
+    click.secho(str(total), fg="cyan", bold=True)
+    click.echo()
+
+    # Status breakdown
+    click.secho("Status:", fg="white", bold=True)
+    click.secho("  ○ Todo: ", fg="white", nl=False)
+    click.secho(str(todo_count), fg="yellow")
+    click.secho("  ✓ Done: ", fg="green", nl=False)
+    click.secho(str(done_count), fg="green")
+    click.echo()
+
+    # Priority breakdown
+    click.secho("Priority:", fg="white", bold=True)
+    click.secho("  [HIGH]   ", fg="red", nl=False)
+    click.echo(high_count)
+    click.secho("  [MEDIUM] ", fg="yellow", nl=False)
+    click.echo(medium_count)
+    click.secho("  [LOW]    ", fg="blue", nl=False)
+    click.echo(low_count)
+    click.echo()
+
+    # Completion rate
+    click.secho("Completion rate: ", nl=False)
+    if completion_rate >= 75:
+        color = "green"
+    elif completion_rate >= 50:
+        color = "yellow"
+    else:
+        color = "red"
+    click.secho(f"{completion_rate:.1f}%", fg=color, bold=True)
+
+
+@cli.command()
+@click.option("--yes", "-y", is_flag=True, help="Skip confirmation prompt")
+def clear(yes: bool):
+    """
+    Delete all completed tasks.
+
+    \b
+    Examples:
+      task clear
+      task clear --yes
+    """
+    storage = TaskStorage()
+    tasks = storage.load_tasks()
+
+    done_tasks = [t for t in tasks if t.status == "done"]
+
+    if not done_tasks:
+        click.secho("No completed tasks to clear.", fg="yellow")
+        return
+
+    # Confirm deletion unless --yes flag is used
+    if not yes:
+        click.secho(f"Delete {len(done_tasks)} completed task(s)?", fg="yellow", nl=False)
+        if not click.confirm(""):
+            click.secho("Clear cancelled.", fg="yellow")
+            return
+
+    # Keep only todo tasks
+    remaining_tasks = [t for t in tasks if t.status == "todo"]
+    storage.save_tasks(remaining_tasks)
+
+    click.secho(f"✓ Cleared {len(done_tasks)} completed task(s).", fg="green")
+
+
 if __name__ == "__main__":
     cli()

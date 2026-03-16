@@ -10,8 +10,11 @@ A beautiful CLI task management tool for personal productivity, built with Pytho
 - ✏️ Edit task details
 - 🔍 Search tasks by keyword
 - 🗑️ Delete tasks with confirmation
+- 📊 View task statistics and completion rate
+- 🧹 Clear all completed tasks
 - 🎨 Colored output for better visibility
 - 💾 JSON-based storage for data persistence
+- 🛡️ Robust error handling for corrupted data
 
 ## Installation
 
@@ -97,6 +100,23 @@ task delete 1 --yes
 task delete 1 -y
 ```
 
+### View Statistics
+
+```bash
+# Show task statistics and completion rate
+task stats
+```
+
+### Clear Completed Tasks
+
+```bash
+# Clear all completed tasks with confirmation
+task clear
+
+# Clear without confirmation
+task clear --yes
+```
+
 ### Get Help
 
 ```bash
@@ -155,7 +175,8 @@ pytest tests/ --cov=task_manager
 - Type hints used throughout
 - Comprehensive error handling
 - Docstrings for all functions
-- 52 tests with 100% passing
+- 61 tests with 100% passing
+- Graceful handling of corrupted JSON files
 
 ## Technology Stack
 

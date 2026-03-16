@@ -154,3 +154,42 @@ def test_save_creates_directory(temp_storage):
     # Cleanup
     import shutil
     shutil.rmtree(temp_dir)
+
+
+def test_load_tasks_invalid_json(temp_storage):
+    """Test loading tasks from file with invalid JSON."""
+    # Write invalid JSON to file
+    with open(temp_storage.filepath, "w") as f:
+        f.write("{ invalid json }")
+
+    with pytest.raises(json.JSONDecodeError):
+        temp_storage.load_tasks()
+
+
+def test_load_tasks_missing_tasks_key(temp_storage):
+    """Test loading tasks from file without tasks key."""
+    # Write valid JSON without tasks key
+    with open(temp_storage.filepath, "w") as f:
+        json.dump({"other_key": "value"}, f)
+
+    tasks = temp_storage.load_tasks()
+    assert tasks == []
+
+
+def test_load_tasks_malformed_task(temp_storage):
+    """Test loading tasks with some malformed entries."""
+    # Write JSON with one good task and one malformed task
+    with open(temp_storage.filepath, "w") as f:
+        json.dump({
+            "tasks": [
+                {"id": 1, "title": "Good task"},
+                {"bad": "task"},  # Missing required fields
+                {"id": 2, "title": "Another good task"}
+            ]
+        }, f)
+
+    # Should load good tasks and skip bad ones
+    tasks = temp_storage.load_tasks()
+    assert len(tasks) == 2
+    assert tasks[0].id == 1
+    assert tasks[1].id == 2
