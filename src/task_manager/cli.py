@@ -8,10 +8,29 @@ from task_manager.models import Task
 from task_manager.storage import TaskStorage
 
 
+# Priority colors
+PRIORITY_COLORS = {
+    "high": "red",
+    "medium": "yellow",
+    "low": "blue",
+}
+
+
 @click.group()
 @click.version_option(version="0.1.0")
 def cli():
-    """Task Manager - A CLI task management tool for personal productivity."""
+    """
+    Task Manager - A CLI task management tool for personal productivity.
+
+    \b
+    Examples:
+      task add "Buy groceries" --due 2026-03-20 --priority high
+      task list --status todo
+      task done 1
+      task edit 1 --title "New title"
+      task search keyword
+      task delete 1
+    """
     pass
 
 
@@ -24,10 +43,18 @@ def cli():
     "-p",
     type=click.Choice(["high", "medium", "low"], case_sensitive=False),
     default="medium",
-    help="Task priority"
+    help="Task priority (default: medium)"
 )
 def add(title: str, description: str, due: str | None, priority: str):
-    """Add a new task."""
+    """
+    Add a new task.
+
+    \b
+    Examples:
+      task add "Buy groceries"
+      task add "Submit report" --due 2026-03-20 --priority high
+      task add "Meeting" -d "Discuss project timeline" -p high
+    """
     storage = TaskStorage()
     task_id = storage.get_next_id()
 
@@ -38,7 +65,7 @@ def add(title: str, description: str, due: str | None, priority: str):
             datetime.strptime(due, "%Y-%m-%d")
             due_date = due
         except ValueError:
-            click.echo(f"Error: Invalid date format '{due}'. Use YYYY-MM-DD.", err=True)
+            click.secho(f"✗ Error: Invalid date format '{due}'. Use YYYY-MM-DD.", fg="red", err=True)
             raise click.Abort()
 
     task = Task(
@@ -50,23 +77,33 @@ def add(title: str, description: str, due: str | None, priority: str):
     )
 
     storage.add_task(task)
-    click.echo(f"Task {task_id} added: {title}")
+    click.secho(f"✓ Task {task_id} added: ", fg="green", nl=False)
+    click.echo(title)
 
 
 @cli.command("list")
 @click.option(
     "--status",
     type=click.Choice(["todo", "done"], case_sensitive=False),
-    help="Filter by status"
+    help="Filter by status (todo or done)"
 )
 @click.option(
     "--priority",
     "-p",
     type=click.Choice(["high", "medium", "low"], case_sensitive=False),
-    help="Filter by priority"
+    help="Filter by priority (high, medium, or low)"
 )
 def list_tasks(status: str | None, priority: str | None):
-    """List all tasks."""
+    """
+    List all tasks with optional filters.
+
+    \b
+    Examples:
+      task list
+      task list --status todo
+      task list --priority high
+      task list --status done --priority high
+    """
     storage = TaskStorage()
     tasks = storage.load_tasks()
 
@@ -77,64 +114,98 @@ def list_tasks(status: str | None, priority: str | None):
         tasks = [task for task in tasks if task.priority == priority.lower()]
 
     if not tasks:
-        click.echo("No tasks found.")
+        click.secho("No tasks found.", fg="yellow")
         return
 
     # Display tasks
     for task in tasks:
-        status_symbol = "✓" if task.status == "done" else "○"
-        priority_badge = f"[{task.priority.upper()}]"
+        # Status symbol with color
+        if task.status == "done":
+            click.secho("✓ ", fg="green", nl=False)
+        else:
+            click.secho("○ ", fg="white", nl=False)
 
-        # Build task line
-        parts = [f"{status_symbol} {task.id}.", priority_badge, task.title]
+        # Task ID
+        click.secho(f"{task.id}. ", fg="cyan", nl=False)
 
+        # Priority badge with color
+        priority_color = PRIORITY_COLORS.get(task.priority, "white")
+        click.secho(f"[{task.priority.upper()}] ", fg=priority_color, nl=False)
+
+        # Title
+        if task.status == "done":
+            click.secho(task.title, fg="white", dim=True, nl=False)
+        else:
+            click.echo(task.title, nl=False)
+
+        # Due date
         if task.due_date:
-            parts.append(f"(due: {task.due_date})")
+            click.secho(f" (due: {task.due_date})", fg="magenta", nl=False)
 
-        click.echo(" ".join(parts))
+        click.echo()  # New line
 
+        # Description
         if task.description:
-            click.echo(f"   {task.description}")
+            click.secho(f"   {task.description}", fg="white", dim=True)
 
 
 @cli.command()
 @click.argument("task_id", type=int)
 def done(task_id: int):
-    """Mark a task as done."""
+    """
+    Mark a task as done.
+
+    \b
+    Examples:
+      task done 1
+      task done 5
+    """
     storage = TaskStorage()
     task = storage.get_task_by_id(task_id)
 
     if not task:
-        click.echo(f"Error: Task {task_id} not found.", err=True)
+        click.secho(f"✗ Error: Task {task_id} not found.", fg="red", err=True)
         raise click.Abort()
 
     task.status = "done"
     task.updated_at = datetime.now().isoformat()
     storage.update_task(task)
 
-    click.echo(f"Task {task_id} marked as done: {task.title}")
+    click.secho(f"✓ Task {task_id} marked as done: ", fg="green", nl=False)
+    click.echo(task.title)
 
 
 @cli.command()
 @click.argument("task_id", type=int)
 @click.option("--yes", "-y", is_flag=True, help="Skip confirmation prompt")
 def delete(task_id: int, yes: bool):
-    """Delete a task."""
+    """
+    Delete a task.
+
+    \b
+    Examples:
+      task delete 1
+      task delete 5 --yes
+      task delete 3 -y
+    """
     storage = TaskStorage()
     task = storage.get_task_by_id(task_id)
 
     if not task:
-        click.echo(f"Error: Task {task_id} not found.", err=True)
+        click.secho(f"✗ Error: Task {task_id} not found.", fg="red", err=True)
         raise click.Abort()
 
     # Confirm deletion unless --yes flag is used
     if not yes:
-        if not click.confirm(f"Delete task {task_id}: '{task.title}'?"):
-            click.echo("Deletion cancelled.")
+        click.secho(f"Delete task {task_id}: ", fg="yellow", nl=False)
+        click.echo(f"'{task.title}'?", nl=False)
+        if not click.confirm(""):
+            click.secho("Deletion cancelled.", fg="yellow")
             return
 
     storage.delete_task(task_id)
-    click.echo(f"Task {task_id} deleted: {task.title}")
+    click.secho(f"✓ Task {task_id} deleted: ", fg="green", nl=False)
+    click.echo(task.title)
 
 
 @cli.command()
@@ -149,12 +220,20 @@ def delete(task_id: int, yes: bool):
     help="New priority"
 )
 def edit(task_id: int, title: str | None, description: str | None, due: str | None, priority: str | None):
-    """Edit a task."""
+    """
+    Edit a task's details.
+
+    \b
+    Examples:
+      task edit 1 --title "New title"
+      task edit 2 --priority high --due 2026-03-25
+      task edit 3 -d "Updated description" -p low
+    """
     storage = TaskStorage()
     task = storage.get_task_by_id(task_id)
 
     if not task:
-        click.echo(f"Error: Task {task_id} not found.", err=True)
+        click.secho(f"✗ Error: Task {task_id} not found.", fg="red", err=True)
         raise click.Abort()
 
     # Track if anything was updated
@@ -175,7 +254,7 @@ def edit(task_id: int, title: str | None, description: str | None, due: str | No
             task.due_date = due
             updated = True
         except ValueError:
-            click.echo(f"Error: Invalid date format '{due}'. Use YYYY-MM-DD.", err=True)
+            click.secho(f"✗ Error: Invalid date format '{due}'. Use YYYY-MM-DD.", fg="red", err=True)
             raise click.Abort()
 
     if priority is not None:
@@ -183,20 +262,30 @@ def edit(task_id: int, title: str | None, description: str | None, due: str | No
         updated = True
 
     if not updated:
-        click.echo("Error: No fields specified to update.", err=True)
+        click.secho("✗ Error: No fields specified to update.", fg="red", err=True)
+        click.echo("Use --title, --description, --due, or --priority to update fields.")
         raise click.Abort()
 
     # Update timestamp and save
     task.updated_at = datetime.now().isoformat()
     storage.update_task(task)
 
-    click.echo(f"Task {task_id} updated: {task.title}")
+    click.secho(f"✓ Task {task_id} updated: ", fg="green", nl=False)
+    click.echo(task.title)
 
 
 @cli.command()
 @click.argument("keyword")
 def search(keyword: str):
-    """Search tasks by keyword in title or description."""
+    """
+    Search tasks by keyword in title or description.
+
+    \b
+    Examples:
+      task search groceries
+      task search "meeting notes"
+      task search urgent
+    """
     storage = TaskStorage()
     tasks = storage.load_tasks()
 
@@ -208,26 +297,47 @@ def search(keyword: str):
     ]
 
     if not matching_tasks:
-        click.echo(f"No tasks found matching '{keyword}'.")
+        click.secho(f"No tasks found matching '", fg="yellow", nl=False)
+        click.secho(keyword, fg="cyan", nl=False)
+        click.secho("'.", fg="yellow")
         return
 
-    click.echo(f"Found {len(matching_tasks)} task(s) matching '{keyword}':\n")
+    click.secho(f"Found ", fg="green", nl=False)
+    click.secho(f"{len(matching_tasks)}", fg="cyan", bold=True, nl=False)
+    click.secho(f" task(s) matching '", fg="green", nl=False)
+    click.secho(keyword, fg="cyan", nl=False)
+    click.secho("':\n", fg="green")
 
     # Display matching tasks (same format as list)
     for task in matching_tasks:
-        status_symbol = "✓" if task.status == "done" else "○"
-        priority_badge = f"[{task.priority.upper()}]"
+        # Status symbol with color
+        if task.status == "done":
+            click.secho("✓ ", fg="green", nl=False)
+        else:
+            click.secho("○ ", fg="white", nl=False)
 
-        # Build task line
-        parts = [f"{status_symbol} {task.id}.", priority_badge, task.title]
+        # Task ID
+        click.secho(f"{task.id}. ", fg="cyan", nl=False)
 
+        # Priority badge with color
+        priority_color = PRIORITY_COLORS.get(task.priority, "white")
+        click.secho(f"[{task.priority.upper()}] ", fg=priority_color, nl=False)
+
+        # Title
+        if task.status == "done":
+            click.secho(task.title, fg="white", dim=True, nl=False)
+        else:
+            click.echo(task.title, nl=False)
+
+        # Due date
         if task.due_date:
-            parts.append(f"(due: {task.due_date})")
+            click.secho(f" (due: {task.due_date})", fg="magenta", nl=False)
 
-        click.echo(" ".join(parts))
+        click.echo()  # New line
 
+        # Description
         if task.description:
-            click.echo(f"   {task.description}")
+            click.secho(f"   {task.description}", fg="white", dim=True)
 
 
 if __name__ == "__main__":
