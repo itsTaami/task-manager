@@ -6,7 +6,7 @@
 
 ## Phase 1: Setup
 - [x] Initialize project structure
-- [ ] Create Task dataclass
+- [x] Create Task dataclass
 - [ ] Set up JSON storage utilities
 - [ ] Create basic test structure
 
@@ -33,3 +33,4 @@
 | Date | Task | Status | Notes |
 |------|------|--------|-------|
 | 2026-03-16 | Initialize project structure | Complete | Created src/task_manager package, setup.py, basic tests |
+| 2026-03-16 | Create Task dataclass | Complete | Created Task model with to_dict/from_dict methods, 6 tests passing |
