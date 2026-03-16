@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git init:*)",
+      "Bash(git add:*)",
+      "Bash(git commit -m \"$\\(cat <<''EOF''\nInitial project setup for Task Manager\n\n- Add SPEC.md with project specifications\n- Add PROMPT.md with development instructions\n- Add IMPLEMENTATION_PLAN.md with phased tasks\n- Add .gitignore and requirements.txt\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
+      "Bash(pip install:*)",
+      "Bash(pytest:*)",
+      "Bash(python -m pytest:*)",
+      "Bash(git commit:*)"
+    ]
+  }
+}
