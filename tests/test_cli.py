@@ -114,3 +114,86 @@ def test_add_multiple_tasks(runner):
         assert tasks[0].id == 1
         assert tasks[1].id == 2
         assert tasks[2].id == 3
+
+
+def test_list_tasks_empty(runner):
+    """Test listing tasks when none exist."""
+    with runner.isolated_filesystem():
+        result = runner.invoke(cli, ["list"])
+
+        assert result.exit_code == 0
+        assert "No tasks found" in result.output
+
+
+def test_list_tasks_basic(runner):
+    """Test listing tasks."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task 1"])
+        runner.invoke(cli, ["add", "Task 2", "-p", "high"])
+
+        result = runner.invoke(cli, ["list"])
+
+        assert result.exit_code == 0
+        assert "Task 1" in result.output
+        assert "Task 2" in result.output
+        assert "[HIGH]" in result.output
+        assert "[MEDIUM]" in result.output
+
+
+def test_list_tasks_with_description(runner):
+    """Test listing tasks shows descriptions."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task 1", "-d", "Important task"])
+
+        result = runner.invoke(cli, ["list"])
+
+        assert result.exit_code == 0
+        assert "Task 1" in result.output
+        assert "Important task" in result.output
+
+
+def test_list_tasks_with_due_date(runner):
+    """Test listing tasks shows due dates."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task 1", "--due", "2026-03-20"])
+
+        result = runner.invoke(cli, ["list"])
+
+        assert result.exit_code == 0
+        assert "due: 2026-03-20" in result.output
+
+
+def test_list_tasks_filter_by_status(runner):
+    """Test filtering tasks by status."""
+    with runner.isolated_filesystem():
+        # Add tasks and mark one as done
+        runner.invoke(cli, ["add", "Todo task"])
+        runner.invoke(cli, ["add", "Done task"])
+
+        # Manually mark second task as done
+        storage = TaskStorage()
+        tasks = storage.load_tasks()
+        tasks[1].status = "done"
+        storage.save_tasks(tasks)
+
+        # Test filtering
+        result = runner.invoke(cli, ["list", "--status", "todo"])
+        assert "Todo task" in result.output
+        assert "Done task" not in result.output
+
+        result = runner.invoke(cli, ["list", "--status", "done"])
+        assert "Done task" in result.output
+        assert "Todo task" not in result.output
+
+
+def test_list_tasks_filter_by_priority(runner):
+    """Test filtering tasks by priority."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Low priority", "-p", "low"])
+        runner.invoke(cli, ["add", "High priority", "-p", "high"])
+
+        result = runner.invoke(cli, ["list", "--priority", "high"])
+
+        assert result.exit_code == 0
+        assert "High priority" in result.output
+        assert "Low priority" not in result.output

@@ -53,5 +53,49 @@ def add(title: str, description: str, due: str | None, priority: str):
     click.echo(f"Task {task_id} added: {title}")
 
 
+@cli.command("list")
+@click.option(
+    "--status",
+    type=click.Choice(["todo", "done"], case_sensitive=False),
+    help="Filter by status"
+)
+@click.option(
+    "--priority",
+    "-p",
+    type=click.Choice(["high", "medium", "low"], case_sensitive=False),
+    help="Filter by priority"
+)
+def list_tasks(status: str | None, priority: str | None):
+    """List all tasks."""
+    storage = TaskStorage()
+    tasks = storage.load_tasks()
+
+    # Apply filters
+    if status:
+        tasks = [task for task in tasks if task.status == status.lower()]
+    if priority:
+        tasks = [task for task in tasks if task.priority == priority.lower()]
+
+    if not tasks:
+        click.echo("No tasks found.")
+        return
+
+    # Display tasks
+    for task in tasks:
+        status_symbol = "✓" if task.status == "done" else "○"
+        priority_badge = f"[{task.priority.upper()}]"
+
+        # Build task line
+        parts = [f"{status_symbol} {task.id}.", priority_badge, task.title]
+
+        if task.due_date:
+            parts.append(f"(due: {task.due_date})")
+
+        click.echo(" ".join(parts))
+
+        if task.description:
+            click.echo(f"   {task.description}")
+
+
 if __name__ == "__main__":
     cli()

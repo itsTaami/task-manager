@@ -13,8 +13,8 @@
 ## Phase 2: Core Commands
 - [x] Implement `task add`
 - [x] Add tests for `task add`
-- [ ] Implement `task list`
-- [ ] Add tests for `task list`
+- [x] Implement `task list`
+- [x] Add tests for `task list`
 - [ ] Implement `task done`
 - [ ] Add tests for `task done`
 
@@ -38,3 +38,5 @@
 | 2026-03-16 | Create basic test structure | Complete | Test structure already in place with pytest configuration |
 | 2026-03-16 | Implement `task add` | Complete | Added Click command with all options, 7 CLI tests passing |
 | 2026-03-16 | Add tests for `task add` | Complete | Comprehensive tests with isolated filesystem, all passing |
+| 2026-03-16 | Implement `task list` | Complete | Added list command with status/priority filters, formatted output |
+| 2026-03-16 | Add tests for `task list` | Complete | 6 tests for listing and filtering, all passing (33/33 total) |
