@@ -97,5 +97,23 @@ def list_tasks(status: str | None, priority: str | None):
             click.echo(f"   {task.description}")
 
 
+@cli.command()
+@click.argument("task_id", type=int)
+def done(task_id: int):
+    """Mark a task as done."""
+    storage = TaskStorage()
+    task = storage.get_task_by_id(task_id)
+
+    if not task:
+        click.echo(f"Error: Task {task_id} not found.", err=True)
+        raise click.Abort()
+
+    task.status = "done"
+    task.updated_at = datetime.now().isoformat()
+    storage.update_task(task)
+
+    click.echo(f"Task {task_id} marked as done: {task.title}")
+
+
 if __name__ == "__main__":
     cli()

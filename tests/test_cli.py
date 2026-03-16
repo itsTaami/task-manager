@@ -197,3 +197,47 @@ def test_list_tasks_filter_by_priority(runner):
         assert result.exit_code == 0
         assert "High priority" in result.output
         assert "Low priority" not in result.output
+
+
+def test_done_task(runner):
+    """Test marking a task as done."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task to complete"])
+
+        result = runner.invoke(cli, ["done", "1"])
+
+        assert result.exit_code == 0
+        assert "Task 1 marked as done" in result.output
+
+        # Verify task status changed
+        storage = TaskStorage()
+        task = storage.get_task_by_id(1)
+        assert task.status == "done"
+
+
+def test_done_task_not_found(runner):
+    """Test marking a non-existent task as done."""
+    with runner.isolated_filesystem():
+        result = runner.invoke(cli, ["done", "999"])
+
+        assert result.exit_code != 0
+        assert "Task 999 not found" in result.output
+
+
+def test_done_task_updates_timestamp(runner):
+    """Test that marking task as done updates the timestamp."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task"])
+
+        storage = TaskStorage()
+        task_before = storage.get_task_by_id(1)
+        original_updated_at = task_before.updated_at
+
+        # Small delay to ensure timestamp changes
+        import time
+        time.sleep(0.01)
+
+        runner.invoke(cli, ["done", "1"])
+
+        task_after = storage.get_task_by_id(1)
+        assert task_after.updated_at != original_updated_at

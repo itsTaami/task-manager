@@ -15,8 +15,8 @@
 - [x] Add tests for `task add`
 - [x] Implement `task list`
 - [x] Add tests for `task list`
-- [ ] Implement `task done`
-- [ ] Add tests for `task done`
+- [x] Implement `task done`
+- [x] Add tests for `task done`
 
 ## Phase 3: Additional Commands
 - [ ] Implement `task delete`
@@ -40,3 +40,5 @@
 | 2026-03-16 | Add tests for `task add` | Complete | Comprehensive tests with isolated filesystem, all passing |
 | 2026-03-16 | Implement `task list` | Complete | Added list command with status/priority filters, formatted output |
 | 2026-03-16 | Add tests for `task list` | Complete | 6 tests for listing and filtering, all passing (33/33 total) |
+| 2026-03-16 | Implement `task done` | Complete | Added done command with timestamp update |
+| 2026-03-16 | Add tests for `task done` | Complete | 3 tests including error handling, all passing (36/36 total) |
