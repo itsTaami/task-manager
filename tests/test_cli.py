@@ -241,3 +241,215 @@ def test_done_task_updates_timestamp(runner):
 
         task_after = storage.get_task_by_id(1)
         assert task_after.updated_at != original_updated_at
+
+
+def test_delete_task_with_yes_flag(runner):
+    """Test deleting a task with --yes flag."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task to delete"])
+
+        result = runner.invoke(cli, ["delete", "1", "--yes"])
+
+        assert result.exit_code == 0
+        assert "Task 1 deleted" in result.output
+
+        # Verify task was deleted
+        storage = TaskStorage()
+        task = storage.get_task_by_id(1)
+        assert task is None
+
+
+def test_delete_task_with_confirmation(runner):
+    """Test deleting a task with confirmation prompt."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task to delete"])
+
+        # Confirm deletion
+        result = runner.invoke(cli, ["delete", "1"], input="y\n")
+
+        assert result.exit_code == 0
+        assert "Task 1 deleted" in result.output
+
+
+def test_delete_task_cancel_confirmation(runner):
+    """Test cancelling task deletion."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task to keep"])
+
+        # Cancel deletion
+        result = runner.invoke(cli, ["delete", "1"], input="n\n")
+
+        assert result.exit_code == 0
+        assert "Deletion cancelled" in result.output
+
+        # Verify task still exists
+        storage = TaskStorage()
+        task = storage.get_task_by_id(1)
+        assert task is not None
+
+
+def test_delete_task_not_found(runner):
+    """Test deleting a non-existent task."""
+    with runner.isolated_filesystem():
+        result = runner.invoke(cli, ["delete", "999", "--yes"])
+
+        assert result.exit_code != 0
+        assert "Task 999 not found" in result.output
+
+
+def test_edit_task_title(runner):
+    """Test editing a task title."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Old title"])
+
+        result = runner.invoke(cli, ["edit", "1", "--title", "New title"])
+
+        assert result.exit_code == 0
+        assert "Task 1 updated" in result.output
+
+        storage = TaskStorage()
+        task = storage.get_task_by_id(1)
+        assert task.title == "New title"
+
+
+def test_edit_task_description(runner):
+    """Test editing a task description."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task"])
+
+        result = runner.invoke(cli, ["edit", "1", "-d", "New description"])
+
+        assert result.exit_code == 0
+
+        storage = TaskStorage()
+        task = storage.get_task_by_id(1)
+        assert task.description == "New description"
+
+
+def test_edit_task_due_date(runner):
+    """Test editing a task due date."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task"])
+
+        result = runner.invoke(cli, ["edit", "1", "--due", "2026-04-01"])
+
+        assert result.exit_code == 0
+
+        storage = TaskStorage()
+        task = storage.get_task_by_id(1)
+        assert task.due_date == "2026-04-01"
+
+
+def test_edit_task_priority(runner):
+    """Test editing a task priority."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task"])
+
+        result = runner.invoke(cli, ["edit", "1", "-p", "high"])
+
+        assert result.exit_code == 0
+
+        storage = TaskStorage()
+        task = storage.get_task_by_id(1)
+        assert task.priority == "high"
+
+
+def test_edit_task_multiple_fields(runner):
+    """Test editing multiple task fields at once."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Old task"])
+
+        result = runner.invoke(
+            cli,
+            ["edit", "1", "--title", "New task", "-d", "Updated", "-p", "high"]
+        )
+
+        assert result.exit_code == 0
+
+        storage = TaskStorage()
+        task = storage.get_task_by_id(1)
+        assert task.title == "New task"
+        assert task.description == "Updated"
+        assert task.priority == "high"
+
+
+def test_edit_task_invalid_date(runner):
+    """Test editing a task with invalid date."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task"])
+
+        result = runner.invoke(cli, ["edit", "1", "--due", "invalid"])
+
+        assert result.exit_code != 0
+        assert "Invalid date format" in result.output
+
+
+def test_edit_task_no_fields(runner):
+    """Test editing a task without specifying any fields."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task"])
+
+        result = runner.invoke(cli, ["edit", "1"])
+
+        assert result.exit_code != 0
+        assert "No fields specified" in result.output
+
+
+def test_edit_task_not_found(runner):
+    """Test editing a non-existent task."""
+    with runner.isolated_filesystem():
+        result = runner.invoke(cli, ["edit", "999", "--title", "New"])
+
+        assert result.exit_code != 0
+        assert "Task 999 not found" in result.output
+
+
+def test_search_tasks_by_title(runner):
+    """Test searching tasks by title."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Buy groceries"])
+        runner.invoke(cli, ["add", "Buy tickets"])
+        runner.invoke(cli, ["add", "Write report"])
+
+        result = runner.invoke(cli, ["search", "buy"])
+
+        assert result.exit_code == 0
+        assert "Found 2 task(s)" in result.output
+        assert "Buy groceries" in result.output
+        assert "Buy tickets" in result.output
+        assert "Write report" not in result.output
+
+
+def test_search_tasks_by_description(runner):
+    """Test searching tasks by description."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task 1", "-d", "Important meeting"])
+        runner.invoke(cli, ["add", "Task 2", "-d", "Regular work"])
+
+        result = runner.invoke(cli, ["search", "meeting"])
+
+        assert result.exit_code == 0
+        assert "Task 1" in result.output
+        assert "Task 2" not in result.output
+
+
+def test_search_tasks_case_insensitive(runner):
+    """Test that search is case-insensitive."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Buy GROCERIES"])
+
+        result = runner.invoke(cli, ["search", "groceries"])
+
+        assert result.exit_code == 0
+        assert "Buy GROCERIES" in result.output
+
+
+def test_search_tasks_no_matches(runner):
+    """Test searching with no matches."""
+    with runner.isolated_filesystem():
+        runner.invoke(cli, ["add", "Task 1"])
+
+        result = runner.invoke(cli, ["search", "nonexistent"])
+
+        assert result.exit_code == 0
+        assert "No tasks found matching" in result.output

@@ -115,5 +115,120 @@ def done(task_id: int):
     click.echo(f"Task {task_id} marked as done: {task.title}")
 
 
+@cli.command()
+@click.argument("task_id", type=int)
+@click.option("--yes", "-y", is_flag=True, help="Skip confirmation prompt")
+def delete(task_id: int, yes: bool):
+    """Delete a task."""
+    storage = TaskStorage()
+    task = storage.get_task_by_id(task_id)
+
+    if not task:
+        click.echo(f"Error: Task {task_id} not found.", err=True)
+        raise click.Abort()
+
+    # Confirm deletion unless --yes flag is used
+    if not yes:
+        if not click.confirm(f"Delete task {task_id}: '{task.title}'?"):
+            click.echo("Deletion cancelled.")
+            return
+
+    storage.delete_task(task_id)
+    click.echo(f"Task {task_id} deleted: {task.title}")
+
+
+@cli.command()
+@click.argument("task_id", type=int)
+@click.option("--title", help="New title")
+@click.option("--description", "-d", help="New description")
+@click.option("--due", help="New due date in YYYY-MM-DD format")
+@click.option(
+    "--priority",
+    "-p",
+    type=click.Choice(["high", "medium", "low"], case_sensitive=False),
+    help="New priority"
+)
+def edit(task_id: int, title: str | None, description: str | None, due: str | None, priority: str | None):
+    """Edit a task."""
+    storage = TaskStorage()
+    task = storage.get_task_by_id(task_id)
+
+    if not task:
+        click.echo(f"Error: Task {task_id} not found.", err=True)
+        raise click.Abort()
+
+    # Track if anything was updated
+    updated = False
+
+    # Update fields if provided
+    if title is not None:
+        task.title = title
+        updated = True
+
+    if description is not None:
+        task.description = description
+        updated = True
+
+    if due is not None:
+        try:
+            datetime.strptime(due, "%Y-%m-%d")
+            task.due_date = due
+            updated = True
+        except ValueError:
+            click.echo(f"Error: Invalid date format '{due}'. Use YYYY-MM-DD.", err=True)
+            raise click.Abort()
+
+    if priority is not None:
+        task.priority = priority.lower()
+        updated = True
+
+    if not updated:
+        click.echo("Error: No fields specified to update.", err=True)
+        raise click.Abort()
+
+    # Update timestamp and save
+    task.updated_at = datetime.now().isoformat()
+    storage.update_task(task)
+
+    click.echo(f"Task {task_id} updated: {task.title}")
+
+
+@cli.command()
+@click.argument("keyword")
+def search(keyword: str):
+    """Search tasks by keyword in title or description."""
+    storage = TaskStorage()
+    tasks = storage.load_tasks()
+
+    # Case-insensitive search in title and description
+    keyword_lower = keyword.lower()
+    matching_tasks = [
+        task for task in tasks
+        if keyword_lower in task.title.lower() or keyword_lower in task.description.lower()
+    ]
+
+    if not matching_tasks:
+        click.echo(f"No tasks found matching '{keyword}'.")
+        return
+
+    click.echo(f"Found {len(matching_tasks)} task(s) matching '{keyword}':\n")
+
+    # Display matching tasks (same format as list)
+    for task in matching_tasks:
+        status_symbol = "✓" if task.status == "done" else "○"
+        priority_badge = f"[{task.priority.upper()}]"
+
+        # Build task line
+        parts = [f"{status_symbol} {task.id}.", priority_badge, task.title]
+
+        if task.due_date:
+            parts.append(f"(due: {task.due_date})")
+
+        click.echo(" ".join(parts))
+
+        if task.description:
+            click.echo(f"   {task.description}")
+
+
 if __name__ == "__main__":
     cli()

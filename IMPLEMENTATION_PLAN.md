@@ -19,10 +19,10 @@
 - [x] Add tests for `task done`
 
 ## Phase 3: Additional Commands
-- [ ] Implement `task delete`
-- [ ] Implement `task edit`
-- [ ] Implement `task search`
-- [ ] Add tests for remaining commands
+- [x] Implement `task delete`
+- [x] Implement `task edit`
+- [x] Implement `task search`
+- [x] Add tests for remaining commands
 
 ## Phase 4: Polish
 - [ ] Add error handling for all edge cases
@@ -42,3 +42,7 @@
 | 2026-03-16 | Add tests for `task list` | Complete | 6 tests for listing and filtering, all passing (33/33 total) |
 | 2026-03-16 | Implement `task done` | Complete | Added done command with timestamp update |
 | 2026-03-16 | Add tests for `task done` | Complete | 3 tests including error handling, all passing (36/36 total) |
+| 2026-03-16 | Implement `task delete` | Complete | Added delete with confirmation prompt and --yes flag |
+| 2026-03-16 | Implement `task edit` | Complete | Added edit for all task fields with validation |
+| 2026-03-16 | Implement `task search` | Complete | Case-insensitive search in title and description |
+| 2026-03-16 | Add tests for remaining commands | Complete | 16 comprehensive tests for delete/edit/search (52/52 total) |
